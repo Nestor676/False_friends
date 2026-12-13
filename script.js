@@ -119,9 +119,28 @@ let currentQuestion = 0;
 let score = 0;
 let selectedOption = null;
 let answered = false;
+let currentOptions = [];
+
+// Shuffle an array using the Fisher-Yates algorithm.
+function shuffleOptions(options) {
+  const shuffled = [...options];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const randomIndex = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[i]];
+  }
+  return shuffled;
+}
 
 function showQuestion() {
   const question = questions[currentQuestion];
+
+  // Keep track of the correct answer while randomising the visible order.
+  currentOptions = shuffleOptions(
+    question.options.map((text, index) => ({
+      text,
+      isCorrect: index === question.answer
+    }))
+  );
 
   selectedOption = null;
   answered = false;
@@ -144,13 +163,13 @@ function showQuestion() {
   });
 
   optionsElement.replaceChildren();
-  question.options.forEach((option, index) => {
+  currentOptions.forEach((option, index) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "option";
     button.innerHTML = `<span class="option-letter">${String.fromCharCode(65 + index)}</span>`;
     const label = document.createElement("span");
-    label.textContent = option;
+    label.textContent = option.text;
     button.appendChild(label);
     button.addEventListener("click", () => selectOption(index));
     optionsElement.appendChild(button);
@@ -179,13 +198,13 @@ function checkAnswer() {
 
   answered = true;
   const question = questions[currentQuestion];
-  const isCorrect = selectedOption === question.answer;
+  const isCorrect = currentOptions[selectedOption].isCorrect;
 
   if (isCorrect) score++;
 
   [...optionsElement.children].forEach((button, index) => {
     button.disabled = true;
-    if (index === question.answer) button.classList.add("correct");
+    if (currentOptions[index].isCorrect) button.classList.add("correct");
     if (index === selectedOption && !isCorrect) button.classList.add("incorrect");
   });
 
